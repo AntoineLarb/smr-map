@@ -1,7 +1,7 @@
 """
-Fonctions sans dépendance à QGIS utilisées par export_tiles_qgis.py :
-nettoyage des métadonnées MBTiles et conversion en PMTiles.
-Testables en dehors de QGIS (Python 3.8+ standard).
+QGIS-free functions used by export_tiles_qgis.py: clean-up of the MBTiles
+metadata and conversion to PMTiles.
+Testable outside QGIS (standard Python 3.8+).
 """
 import os
 import sqlite3
@@ -9,17 +9,17 @@ import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
-    sys.path.insert(0, _HERE)  # pour le paquet pmtiles fourni dans tools/pmtiles
+    sys.path.insert(0, _HERE)  # for the pmtiles package bundled in tools/pmtiles
 
 from pmtiles.convert import mbtiles_to_pmtiles  # noqa: E402  (BSD-3, Protomaps)
 
 
 def normalise_mbtiles(path, name, bounds, min_zoom=None, max_zoom=None, tile_format="png"):
-    """Écrit des métadonnées complètes et cohérentes dans un MBTiles.
+    """Writes complete and consistent metadata into an MBTiles file.
 
-    bounds : (lon_min, lat_min, lon_max, lat_max) en WGS 84.
-    Les zooms réellement présents dans la table des tuiles font foi.
-    Retourne (zoom_min, zoom_max, nombre_de_tuiles).
+    bounds: (lon_min, lat_min, lon_max, lat_max) in WGS 84.
+    The zooms actually present in the tiles table prevail.
+    Returns (zoom_min, zoom_max, number_of_tiles).
     """
     con = sqlite3.connect(path)
     try:
@@ -27,7 +27,7 @@ def normalise_mbtiles(path, name, bounds, min_zoom=None, max_zoom=None, tile_for
             "SELECT MIN(zoom_level), MAX(zoom_level), COUNT(*) FROM tiles"
         ).fetchone()
         if not n:
-            raise ValueError(f"{path} ne contient aucune tuile")
+            raise ValueError(f"{path} contains no tile")
         zmin = zmin if min_zoom is None else max(zmin, min_zoom)
         zmax = zmax if max_zoom is None else min(zmax, max_zoom)
         lon0, lat0, lon1, lat1 = bounds
@@ -54,7 +54,7 @@ def normalise_mbtiles(path, name, bounds, min_zoom=None, max_zoom=None, tile_for
 
 
 def mbtiles_to_pmtiles_file(mbtiles_path, pmtiles_path):
-    """Convertit un MBTiles en PMTiles (écriture atomique). Retourne la taille en octets."""
+    """Converts an MBTiles file to PMTiles (atomic write). Returns the size in bytes."""
     tmp = pmtiles_path + ".part"
     if os.path.exists(tmp):
         os.remove(tmp)
@@ -65,12 +65,12 @@ def mbtiles_to_pmtiles_file(mbtiles_path, pmtiles_path):
 
 
 def _fix_zoom_range(mbtiles_path, pmtiles_path):
-    """Réécrit les zooms min/max de l'en-tête PMTiles (octets 100 et 101).
+    """Rewrites the min/max zooms of the PMTiles header (bytes 100 and 101).
 
-    pmtiles 3.8.1 déduit le zoom max de la dernière entrée du répertoire ;
-    quand des tuiles identiques (vides) sont regroupées en une série qui
-    commence au zoom précédent, il sous-estime le zoom max et la carte
-    s'arrêterait un niveau trop tôt. Les zooms réels du MBTiles font foi.
+    pmtiles 3.8.1 infers the max zoom from the last directory entry; when
+    identical (empty) tiles are grouped into a run that starts at the previous
+    zoom, it underestimates the max zoom and the map would stop one level too
+    early. The actual zooms of the MBTiles prevail.
     """
     con = sqlite3.connect(mbtiles_path)
     try:
@@ -81,6 +81,6 @@ def _fix_zoom_range(mbtiles_path, pmtiles_path):
     with open(pmtiles_path, "r+b") as f:
         head = f.read(8)
         if head != b"PMTiles\x03":
-            raise ValueError(f"{pmtiles_path} n'est pas un PMTiles v3")
+            raise ValueError(f"{pmtiles_path} is not a PMTiles v3 file")
         f.seek(100)
         f.write(bytes([zmin, zmax]))

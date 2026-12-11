@@ -1,12 +1,12 @@
 """
-Régénère data/industry.geojson à partir du GeoPackage
-des installations (Python standard, sans QGIS ni GDAL).
+Rebuilds data/industry.geojson from the GeoPackage of the installations
+(standard Python, without QGIS or GDAL).
 
-    python tools/make_industry_data.py "chemin/vers/EU_CO2_2023_updated.gpkg"
+    python tools/make_industry_data.py "path/to/EU_CO2_2023_updated.gpkg"
 
-Les coordonnées sont lues dans les colonnes latitude/longitude, identiques à
-la géométrie des points dans la version actuelle du fichier.
-Les valeurs vides, non numériques ou infinies deviennent null (« Not available »).
+Coordinates are read from the latitude/longitude columns, identical to the
+point geometry in the current version of the file.
+Empty, non-numeric or infinite values become null ("Not available").
 """
 import json
 import math
@@ -43,7 +43,7 @@ def main(gpkg):
     for r in rows:
         t = TEMP.get(str(r["temperature_range"]).strip())
         if t is None:
-            raise SystemExit(f"Bande de température inconnue : {r['temperature_range']!r} ({r['installation_id']})")
+            raise SystemExit(f"Unknown temperature range: {r['temperature_range']!r} ({r['installation_id']})")
         t = TEMP_FIX.get(str(r["nace_id"]).strip(), t)
         heat, elec, co2 = num(r["heat_MW"]), num(r["elec_MW"]), num(r["emissions_CO2"])
         feats.append({
@@ -66,7 +66,7 @@ def main(gpkg):
     out_dir = os.path.join(SITE, "data")
     with open(os.path.join(out_dir, "industry.geojson"), "w", encoding="utf-8") as f:
         json.dump(fc, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    print(f"{len(feats)} installations écrites ; {missing} sans valeur de chaleur ou d'électricité.")
+    print(f"{len(feats)} installations written; {missing} without a heat or electricity value.")
 
 
 if __name__ == "__main__":

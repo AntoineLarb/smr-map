@@ -1,31 +1,31 @@
 # -*- coding: utf-8 -*-
 """
-Export des couches raster du projet "SMR for EU.qgz" vers l'atlas web.
+Exports the raster layers of the "SMR for EU.qgz" project to the web map.
 
-Pour chaque couche listée dans LAYERS, le script :
-  1. crée des aperçus (.ovr) si le GeoTIFF n'en a pas, pour que le rendu
-     aux petits zooms reste rapide ;
-  2. rend la couche seule, avec son style QGIS, en tuiles XYZ (MBTiles),
-     zooms ZOOM_MIN à ZOOM_MAX ;
-  3. convertit le MBTiles en un fichier unique tiles/<id>.pmtiles, lu par le site ;
-  4. (si EXPORT_COG = True) écrit une copie compressée du GeoTIFF, au format
-     COG, dans zenodo/<id>.tif, prête pour le dépôt Zenodo.
-La visibilité, l'opacité et le mode de fusion des couches sont restaurés
-à la fin, même en cas d'erreur. Le projet n'est pas enregistré.
+For each layer listed in LAYERS, the script:
+  1. builds overviews (.ovr) if the GeoTIFF has none, so that rendering at
+     small zooms stays fast;
+  2. renders the layer alone, with its QGIS style, as XYZ tiles (MBTiles),
+     zooms ZOOM_MIN to ZOOM_MAX;
+  3. converts the MBTiles into a single file tiles/<id>.pmtiles, read by the site;
+  4. (if EXPORT_COG = True) writes a compressed copy of the GeoTIFF, as a
+     COG, in zenodo/<id>.tif, ready for the Zenodo deposit.
+Layer visibility, opacity and blending mode are restored at the end, even
+after an error. The project is not saved.
 
-Utilisation :
-  1. Dézipper le dossier du site à côté de "SMR for EU.qgz", sous le nom
-     "smr-atlas" (sinon, renseigner SITE_DIR ci-dessous).
-  2. Ouvrir le projet dans QGIS (3.28 ou plus récent).
-  3. Extensions > Console Python, puis l'icône « Afficher l'éditeur ».
-  4. Ouvrir ce fichier dans l'éditeur et cliquer sur « Exécuter le script ».
-     QGIS reste figé pendant l'export : c'est normal. Le bilan s'affiche
-     dans la console à la fin.
+Usage:
+  1. Put the site folder next to "SMR for EU.qgz", named "smr-atlas"
+     (otherwise, set SITE_DIR below).
+  2. Open the project in QGIS (3.28 or later).
+  3. Plugins > Python Console, then the "Show Editor" icon.
+  4. Open this file in the editor and click "Run Script".
+     QGIS freezes during the export: this is normal. The summary is printed
+     in the console at the end.
 
-Premier essai conseillé : ONLY = ["feasibility_realistic"].
+Suggested first try: ONLY = ["feasibility_realistic"].
 
-Après un premier export complet, relancer le script n'exporte que les couches
-manquantes (SKIP_EXISTING), par exemple les nouvelles couches de sensibilité.
+After a first full export, running the script again only exports the missing
+layers (SKIP_EXISTING), for example new sensitivity layers.
 """
 
 import os
@@ -46,18 +46,18 @@ from qgis.PyQt.QtGui import QColor, QPainter
 import processing
 
 # --------------------------------------------------------------------------
-# Paramètres
+# Settings
 # --------------------------------------------------------------------------
-SITE_DIR = None          # None : dossier "smr-atlas" à côté du projet .qgz
-ZOOM_MIN = 3             # vue d'ensemble de l'Europe
-ZOOM_MAX = 10            # ~100 m par pixel vers 50° N, la résolution des rasters
-ONLY = []                # ex. ["feasibility_realistic"] ; vide = toutes les couches
-BUILD_OVERVIEWS = True   # aperçus .ovr à côté des GeoTIFF (rendu bien plus rapide)
-EXPORT_COG = False       # True : copies COG pour Zenodo dans SITE_DIR/zenodo
-KEEP_MBTILES = False     # True : garde les .mbtiles intermédiaires
-SKIP_EXISTING = True     # ne refait pas une couche dont le .pmtiles existe déjà
+SITE_DIR = None          # None: folder "smr-atlas" next to the .qgz project
+ZOOM_MIN = 3             # overview of Europe
+ZOOM_MAX = 10            # ~100 m per pixel near 50° N, the raster resolution
+ONLY = []                # e.g. ["feasibility_realistic"]; empty = all layers
+BUILD_OVERVIEWS = True   # .ovr overviews next to the GeoTIFFs (much faster rendering)
+EXPORT_COG = False       # True: COG copies for Zenodo in SITE_DIR/zenodo
+KEEP_MBTILES = False     # True: keep the intermediate .mbtiles
+SKIP_EXISTING = True     # skip a layer whose .pmtiles already exists
 
-# id du site -> (id de la couche QGIS, nom de la couche QGIS en secours)
+# site id -> (QGIS layer id, QGIS layer name as a fallback)
 LAYERS = {
     "feasibility_open":         ("feasibility_open_33fd813e_43c3_40dd_94b9_72e4526fe5d0", "feasibility_open"),
     "feasibility_open_nowater": ("feasibility_open_nowater_2d3b83af_6e15_459a_9c29_83881cd1496c", "feasibility_open_nowater"),
@@ -97,10 +97,10 @@ LAYERS = {
     "water_distance":            ("OUTPUT_ead441d8_94c0_438b_ac19_21759d8ba61d", ("Carte de proximité", "Distance_water_v2", "Distance_water")),
 }
 
-# Couches binaires des contraintes : pendant l'export, la couche est affichée avec
-# une seule classe (valeur, couleur), quel que soit son style dans QGIS. Les
-# nouvelles couches de sensibilité sont en niveaux de gris dans le projet ; ce
-# réglage leur donne la couleur de leur contrainte. Couleurs = celles de config.js.
+# Binary constraint layers: during the export, the layer is drawn with a single
+# class (value, colour), whatever its style in QGIS. The new sensitivity layers
+# are in greyscale in the project; this gives them the colour of their
+# constraint. Colours = those of config.js.
 STYLE = {
     "water_cooling_100m":        (1, "#1041dc"),
     "exclusion_seveso_100m":     (0, "#dc54cd"),
@@ -126,14 +126,14 @@ STYLE = {
     "exclusion_natura2000":      (0, "#c68815"),
 }
 
-# Couches sans style dans QGIS qui reprennent, le temps de l'export, le style
-# d'une autre couche (même rampe de couleurs, donc mêmes MWth pour une même
-# couleur, comme la légende et la lecture des valeurs dans config.js).
+# Layers without a style in QGIS that borrow, during the export, the style of
+# another layer (same colour ramp, so the same MWth for the same colour, as in
+# the legend and the value reading in config.js).
 STYLE_FROM = {}
 
-# Couches exportées en niveaux de gris calibrés (min, max) : la page relit la
-# valeur à partir du gris (0 = min, 255 = max). Les pixels « sans donnée » du
-# fichier (au-delà de la distance maximale) sont rendus transparents.
+# Layers exported as calibrated greyscale (min, max): the page reads the value
+# back from the grey level (0 = min, 255 = max). The file's "no data" pixels
+# (beyond the maximum distance) are rendered transparent.
 GRAY = {
     "water_distance": (0, 10000),
 }
@@ -145,7 +145,7 @@ GITHUB_FILE_LIMIT_MB = 100
 def _site_dir():
     if SITE_DIR:
         return SITE_DIR
-    try:  # script lancé depuis SITE_DIR/tools
+    try:  # script run from SITE_DIR/tools
         here = os.path.dirname(os.path.abspath(__file__))
         if os.path.isfile(os.path.join(here, "atlas_tiles.py")):
             return os.path.dirname(here)
@@ -218,21 +218,21 @@ def _export_cog(layer, dest):
         "NUM_THREADS=ALL_CPUS", f"RESAMPLING={resampling}"])
     tmp = dest + ".part.tif"
     if gdal.Translate(tmp, path, options=opts) is None:
-        raise RuntimeError(f"échec de la conversion COG de {path}")
+        raise RuntimeError(f"COG conversion of {path} failed")
     os.replace(tmp, dest)
     return os.path.getsize(dest)
 
 
 def _export_tiles(project, root, nodes, layer, slug, alg_id, work_dir, pm_path, atlas_tiles):
-    """Rend une couche seule en MBTiles puis la convertit en PMTiles. Retourne la taille."""
+    """Renders one layer alone as MBTiles, then converts it to PMTiles. Returns the size."""
     if BUILD_OVERVIEWS and _ensure_overviews(layer):
-        print(f"[{slug}]   aperçus .ovr créés")
+        print(f"[{slug}]   .ovr overviews built")
     saved_renderer = layer.renderer().clone()
     old_blend = layer.blendMode()
     saved_nodata = None
     mb_path = os.path.join(work_dir, slug + ".mbtiles")
     try:
-        # La couche seule, opaque, en mode normal : le site gère l'opacité.
+        # The layer alone, opaque, normal blending: the site handles opacity.
         for n in nodes:
             n.setItemVisibilityChecked(n.layerId() == layer.id())
         root.findLayer(layer.id()).setItemVisibilityCheckedParentRecursive(True)
@@ -248,7 +248,7 @@ def _export_tiles(project, root, nodes, layer, slug, alg_id, work_dir, pm_path, 
             gray = QgsSingleBandGrayRenderer(prov, 1)
             ce = QgsContrastEnhancement(prov.dataType(1))
             algo = getattr(QgsContrastEnhancement, "StretchToMinimumMaximum", None)
-            if algo is None:  # énumération à portée (QGIS 4)
+            if algo is None:  # scoped enum (QGIS 4)
                 algo = QgsContrastEnhancement.ContrastEnhancementAlgorithm.StretchToMinimumMaximum
             ce.setContrastEnhancementAlgorithm(algo)
             ce.setMinimumValue(lo)
@@ -258,7 +258,7 @@ def _export_tiles(project, root, nodes, layer, slug, alg_id, work_dir, pm_path, 
         elif slug in STYLE_FROM:
             model = _find_layer(project, *LAYERS[STYLE_FROM[slug]])
             if model is None:
-                raise RuntimeError(f"couche modèle {STYLE_FROM[slug]} introuvable pour copier son style")
+                raise RuntimeError(f"model layer {STYLE_FROM[slug]} not found to copy its style")
             layer.setRenderer(model.renderer().clone())
         layer.renderer().setOpacity(1.0)
         layer.setBlendMode(_blend_normal())
@@ -272,7 +272,7 @@ def _export_tiles(project, root, nodes, layer, slug, alg_id, work_dir, pm_path, 
             "ZOOM_MAX": ZOOM_MAX,
             "DPI": 96,
             "BACKGROUND_COLOR": QColor(0, 0, 0, 0),
-            "TILE_FORMAT": 0,  # PNG, garde la transparence
+            "TILE_FORMAT": 0,  # PNG, keeps transparency
             "QUALITY": 75,
             "METATILESIZE": 4,
             "OUTPUT_FILE": mb_path,
@@ -288,7 +288,7 @@ def _export_tiles(project, root, nodes, layer, slug, alg_id, work_dir, pm_path, 
     size = atlas_tiles.mbtiles_to_pmtiles_file(mb_path, pm_path)
     if not KEEP_MBTILES:
         os.remove(mb_path)
-    print(f"[{slug}]   {n_tiles} tuiles z{zmin}-{zmax}, {size / 1e6:.1f} Mo")
+    print(f"[{slug}]   {n_tiles} tiles z{zmin}-{zmax}, {size / 1e6:.1f} MB")
     return size
 
 
@@ -298,8 +298,8 @@ def run():
     tools = os.path.join(site, "tools")
     if not os.path.isfile(os.path.join(tools, "atlas_tiles.py")):
         raise RuntimeError(
-            f"Dossier du site introuvable : {site}\n"
-            "Dézippe le site à côté du projet sous le nom 'smr-atlas', ou renseigne SITE_DIR.")
+            f"Site folder not found: {site}\n"
+            "Put the site next to the project, named 'smr-atlas', or set SITE_DIR.")
     if tools not in sys.path:
         sys.path.insert(0, tools)
     import importlib
@@ -315,7 +315,7 @@ def run():
     registry = QgsApplication.processingRegistry()
     alg_id = next((a for a in ("native:tilesxyzmbtiles", "qgis:tilesxyzmbtiles") if registry.algorithmById(a)), None)
     if alg_id is None:
-        raise RuntimeError("Algorithme 'Générer des tuiles XYZ (MBTiles)' introuvable dans Processing.")
+        raise RuntimeError("Algorithm 'Generate XYZ tiles (MBTiles)' not found in Processing.")
 
     root = project.layerTreeRoot()
     nodes = root.findLayers()
@@ -324,7 +324,7 @@ def run():
     todo = [k for k in LAYERS if not ONLY or k in ONLY]
     unknown = [k for k in ONLY if k not in LAYERS]
     if unknown:
-        print("Ids inconnus dans ONLY, ignorés :", ", ".join(unknown))
+        print("Unknown ids in ONLY, ignored:", ", ".join(unknown))
 
     report = []
     t_all = time.time()
@@ -333,30 +333,30 @@ def run():
             layer_id, name = LAYERS[slug]
             layer = _find_layer(project, layer_id, name)
             if layer is None:
-                report.append((slug, "couche introuvable dans le projet", None))
+                report.append((slug, "layer not found in the project", None))
                 continue
             t0 = time.time()
             print(f"[{slug}] {layer.name()}")
             src = layer.source().replace("\\", "/").lower()
             if "/temp/" in src or "/processing_" in src:
-                print(f"    Attention : {layer.name()} est un fichier temporaire de QGIS, effacé à la fermeture."
-                      " Les tuiles seront bonnes, mais enregistre ensuite la couche en .tif permanent"
-                      " (clic droit > Exporter > Enregistrer sous..., mode Données brutes).")
+                print(f"    Warning: {layer.name()} is a temporary QGIS file, deleted when QGIS closes."
+                      " The tiles will be fine, but then save the layer as a permanent .tif"
+                      " (right-click > Export > Save As..., Raw data mode).")
             try:
                 pm_path = os.path.join(tiles_dir, slug + ".pmtiles")
                 if SKIP_EXISTING and os.path.exists(pm_path):
-                    size, status = os.path.getsize(pm_path), "déjà exporté"
+                    size, status = os.path.getsize(pm_path), "already exported"
                 else:
                     size = _export_tiles(project, root, nodes, layer, slug, alg_id, work_dir, pm_path, atlas_tiles)
                     status = f"ok ({(time.time() - t0) / 60:.1f} min)"
                 if EXPORT_COG:
                     cog = os.path.join(site, "zenodo", slug + ".tif")
                     if not (SKIP_EXISTING and os.path.exists(cog)):
-                        print(f"[{slug}]   copie COG : {_export_cog(layer, cog) / 1e6:.0f} Mo")
+                        print(f"[{slug}]   COG copy: {_export_cog(layer, cog) / 1e6:.0f} MB")
                 report.append((slug, status, size))
-            except Exception as err:  # une couche en échec n'arrête pas les autres
-                print(f"[{slug}]   ERREUR : {err}")
-                report.append((slug, f"ERREUR : {err}", None))
+            except Exception as err:  # a failed layer does not stop the others
+                print(f"[{slug}]   ERROR: {err}")
+                report.append((slug, f"ERROR: {err}", None))
     finally:
         for n in nodes:
             if n.layerId() in saved_vis:
@@ -364,13 +364,13 @@ def run():
         for g, v in saved_groups.items():
             g.setItemVisibilityChecked(v)
 
-    print("\n==== Bilan ====")
+    print("\n==== Summary ====")
     for slug, status, size in report:
-        s = f"{size / 1e6:7.1f} Mo" if size else "        -"
-        warn = "  > trop gros pour GitHub Pages, héberger sur R2 ou serveur ULiège" if size and size / 1e6 > GITHUB_FILE_LIMIT_MB else ""
+        s = f"{size / 1e6:7.1f} MB" if size else "        -"
+        warn = "  > too large for GitHub Pages: host the tiles on the OVH bucket" if size and size / 1e6 > GITHUB_FILE_LIMIT_MB else ""
         print(f"{slug:28s} {s}  {status}{warn}")
-    print(f"Durée totale : {(time.time() - t_all) / 60:.1f} min")
-    print(f"Fichiers : {tiles_dir}")
+    print(f"Total time: {(time.time() - t_all) / 60:.1f} min")
+    print(f"Files: {tiles_dir}")
     try:
         os.rmdir(work_dir)
     except OSError:

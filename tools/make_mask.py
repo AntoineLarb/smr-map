@@ -1,20 +1,20 @@
 """
-Régénère data/mask.geojson, l'emprise à laquelle la page découpe les rasters :
-les pays listés dans TARGET, plus une bande de BUFFER_M mètres en mer, moins
-les terres des autres pays.
+Rebuilds data/mask.geojson, the extent to which the page cuts the rasters:
+the countries listed in TARGET, plus a strip of BUFFER_M metres at sea, minus
+the land of the other countries.
 
-Prérequis (hors QGIS) :
+Requirements (outside QGIS):
     pip install geopandas pyproj
-    télécharger ne_10m_admin_0_countries.geojson (Natural Earth, domaine public) :
+    download ne_10m_admin_0_countries.geojson (Natural Earth, public domain):
     https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
 
-Utilisation :
+Usage:
     python tools/make_mask.py ne_10m_admin_0_countries.geojson data/mask.geojson
     python tools/make_mask.py ne_10m_admin_0_countries.geojson data/land.geojson 0
-      (troisième argument : bande en mer en mètres ; 0 = terres seules, base de
-       « Show remaining land »)
+      (third argument: strip at sea in metres; 0 = land only, the base of
+       "Show remaining land")
 
-Codes pays : colonne ADM0_A3 de Natural Earth (FRA, DEU, ...).
+Country codes: ADM0_A3 column of Natural Earth (FRA, DEU, ...).
 """
 import json
 import sys
@@ -28,13 +28,13 @@ from shapely.ops import transform, unary_union
 
 warnings.filterwarnings("ignore")
 
-# Pays de la couche Industry : UE27 sans Malte, plus la Norvège.
-# ALD = Åland (Finlande) ; CYN, CNM, ESB, WSB = reste de l'île de Chypre.
+# Countries of the Industry layer: EU27 without Malta, plus Norway.
+# ALD = Åland (Finland); CYN, CNM, ESB, WSB = rest of the island of Cyprus.
 TARGET = ["CYN", "CNM", "ESB", "WSB", "AUT", "BEL", "BGR", "CYP", "CZE", "DEU", "DNK", "EST", "ESP", "FIN", "ALD",
           "FRA", "GRC", "HRV", "HUN", "IRL", "ITA", "LTU", "LUX", "LVA", "NLD", "NOR", "POL", "PRT", "ROU", "SWE",
           "SVN", "SVK"]
-BUFFER_M = 15000          # bande en mer, au-delà des 10 km des anneaux de demande
-EXTENT = (-32, 26, 46, 72)  # lon/lat ; coupe les territoires lointains et le Svalbard
+BUFFER_M = 15000          # strip at sea, beyond the 10 km of the demand rings
+EXTENT = (-32, 26, 46, 72)  # lon/lat; cuts the overseas territories and Svalbard
 
 
 def main(src, dst, buffer_m=BUFFER_M):
@@ -45,7 +45,7 @@ def main(src, dst, buffer_m=BUFFER_M):
     tgt, oth = g[g["ADM0_A3"].isin(TARGET)], g[~g["ADM0_A3"].isin(TARGET)]
     missing = set(TARGET) - set(tgt["ADM0_A3"])
     if missing:
-        raise SystemExit(f"Codes introuvables : {sorted(missing)}")
+        raise SystemExit(f"Codes not found: {sorted(missing)}")
     to3035 = pyproj.Transformer.from_crs(4326, 3035, always_xy=True).transform
     to4326 = pyproj.Transformer.from_crs(3035, 4326, always_xy=True).transform
     t = transform(to3035, unary_union(list(tgt.geometry)))
@@ -53,14 +53,14 @@ def main(src, dst, buffer_m=BUFFER_M):
     keep = (t.buffer(buffer_m, resolution=4) if buffer_m else t).difference(o).simplify(150, preserve_topology=True).buffer(0)
     keep = set_precision(transform(to4326, keep), 0.0001)
     parts = list(keep.geoms) if keep.geom_type == "MultiPolygon" else [keep]
-    parts = [p for p in parts if transform(to3035, p).area > 2e6]  # retire les éclats < 2 km²
+    parts = [p for p in parts if transform(to3035, p).area > 2e6]  # drops slivers < 2 km²
     fc = {"type": "FeatureCollection", "name": "data_extent",
           "metadata": {"source": "Natural Earth 1:10m admin 0 countries (public domain)",
                        "countries": TARGET, "sea_buffer_km": buffer_m / 1000},
           "features": [{"type": "Feature", "properties": {}, "geometry": mapping(p)} for p in parts]}
     with open(dst, "w", encoding="utf-8") as f:
         json.dump(fc, f, separators=(",", ":"))
-    print(f"{len(parts)} polygones écrits dans {dst}")
+    print(f"{len(parts)} polygons written to {dst}")
 
 
 if __name__ == "__main__":

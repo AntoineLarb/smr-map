@@ -1,12 +1,12 @@
 """
-Serveur local pour prévisualiser l'atlas (avec prise en charge des requêtes
-HTTP Range, indispensables aux fichiers .pmtiles).
+Local server to preview the map (with support for HTTP Range requests,
+which the .pmtiles files need).
 
-    python tools/serve.py            # depuis le dossier du site
-    puis ouvrir http://localhost:8000
+    python tools/serve.py            # from the site folder
+    then open http://localhost:8000
 
-Le serveur intégré de Python (python -m http.server) ne gère pas les Range :
-les couches raster n'y apparaîtraient pas.
+Python's built-in server (python -m http.server) does not support Range:
+the raster layers would not show.
 """
 import http.server
 import os
@@ -30,7 +30,7 @@ class RangeHandler(http.server.SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Cache-Control", "no-store")  # toujours la dernière version des fichiers
+        self.send_header("Cache-Control", "no-store")  # always the latest version of the files
         self.send_header("Access-Control-Allow-Origin", "*")
         super().end_headers()
 
@@ -78,5 +78,5 @@ class RangeHandler(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"Atlas disponible sur http://localhost:{PORT}  (Ctrl+C pour arrêter)")
+    print(f"Map available at http://localhost:{PORT}  (Ctrl+C to stop)")
     http.server.ThreadingHTTPServer(("", PORT), RangeHandler).serve_forever()
