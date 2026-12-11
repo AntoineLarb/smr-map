@@ -5,7 +5,12 @@
  */
 window.ATLAS_CONFIG = {
   title: "SMRMap",
-  footer: "Université de Liège", // shown at the bottom of the layer panel; leave "" to hide
+  footer: "", // text shown at the bottom of the layer panel; leave "" to hide
+  // Logos at the bottom of the layer panel (height in pixels on screen)
+  logos: [
+    { src: "assets/logos/uliege.png", alt: "Université de Liège", href: "https://www.uliege.be/", height: 40 },
+    { src: "assets/logos/sckcen.png", alt: "SCK CEN", href: "https://www.sckcen.be/", height: 20 },
+  ],
 
   // Short text shown at the top of the layer panel; "" to hide.
   about: "Explore industrial heat and electricity demand across Europe, including its location and magnitude, and identify demand that could be served by SMRs. Siting constraints can be explored through different implementation scenarios or selected individually. By combining these constraints, users can identify areas potentially accessible to SMRs and assess the corresponding local industrial demand.",
@@ -62,7 +67,7 @@ window.ATLAS_CONFIG = {
   view: { center: [10.5, 51.5], zoom: 3.6 },
 
   // Layers ticked when the page opens (ids below, plus "industry" and "basemap").
-  defaultLayers: ["feasibility_realistic", "industry", "basemap"],
+  defaultLayers: ["basemap"],
 
   // Panel groups, top to bottom. collapsed: true folds a group on load;
   // selectAll: false removes the box that ticks every layer of the group;

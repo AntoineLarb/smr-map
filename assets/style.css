@@ -232,6 +232,9 @@ input[type="checkbox"] { flex-shrink: 0; width: 15px; height: 15px; margin: 1px 
 .opacity { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
 .opacity input { flex: 1; min-width: 0; accent-color: var(--ink); }
 .panel-foot { margin: 14px 6px 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--ink-2); }
+.panel-logos { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 24px; }
+.panel-logos a { display: block; line-height: 0; }
+.panel-logos img { display: block; width: auto; }
 .panel-about { margin: 0 6px 16px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); font-size: 13px; line-height: 1.55; color: var(--ink-2); }
 
 /* ---------- notice ---------- */
@@ -319,6 +322,13 @@ input[type="checkbox"] { flex-shrink: 0; width: 15px; height: 15px; margin: 1px 
   .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { bottom: 52px; }
   .maplibregl-ctrl-bottom-left { bottom: 92px; } /* scale bar above the map credits */
 }
+
+/* "Computing…" badge, bottom right above the credits */
+.busy-ctrl { display: flex; align-items: center; gap: 7px; padding: 4px 10px; background: rgba(255, 255, 255, 0.92); border: 1px solid var(--rule); border-radius: 4px; font-size: 12px; color: var(--ink-2); }
+.busy-ctrl[hidden] { display: none; }
+.busy-spin { width: 11px; height: 11px; border: 2px solid var(--rule); border-top-color: var(--ink-2); border-radius: 50%; animation: busy-spin 0.8s linear infinite; }
+@keyframes busy-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .busy-spin { animation: none; } }
 
 /* Map credits: always shown, readable over the map */
 .maplibregl-ctrl.maplibregl-ctrl-attrib { background: rgba(255, 255, 255, 0.88); font-size: 11px; }

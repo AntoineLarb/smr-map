@@ -36,7 +36,13 @@
   }
   setupSources();
   const foot = document.getElementById("panel-foot");
-  if (C.footer) foot.textContent = C.footer; else foot.hidden = true;
+  if (C.footer) foot.textContent = C.footer;
+  if (C.logos && C.logos.length) {
+    foot.append(h("span", { class: "panel-logos" }, ...C.logos.map((l) =>
+      h("a", { href: l.href, target: "_blank", rel: "noopener", title: l.alt },
+        h("img", { src: l.src, alt: l.alt, style: `height:${l.height || 32}px` })))));
+  }
+  if (!C.footer && !(C.logos && C.logos.length)) foot.hidden = true;
 
   // ---------------------------------------------------------------- data and references
   // A button in the header opens a window with the data of each layer
@@ -552,6 +558,24 @@
   });
   const mapLoaded = new Promise((res) => map.once("load", res));
 
+  // ---------------------------------------------------------------- "Computing…" badge
+  // Shown at the bottom right while tiles are being loaded or computed
+  // (after a short delay, so quick updates do not make it flicker).
+  class BusyControl {
+    onAdd(m) {
+      const el = h("div", { class: "maplibregl-ctrl busy-ctrl", role: "status", "aria-live": "polite", hidden: true },
+        h("span", { class: "busy-spin", "aria-hidden": "true" }), "Computing…");
+      let timer = null;
+      const show = () => { if (!timer && el.hidden) timer = setTimeout(() => { timer = null; if (!m.loaded() || !m.areTilesLoaded()) el.hidden = false; }, 300); };
+      const hide = () => { clearTimeout(timer); timer = null; el.hidden = true; };
+      m.on("dataloading", show);
+      m.on("idle", hide);
+      this.el = el;
+      return el;
+    }
+    onRemove() { this.el.remove(); }
+  }
+
   // ---------------------------------------------------------------- export as PNG
   // Map as shown + title, legend of the layers on display, credits and date.
   class ExportControl {
@@ -682,6 +706,7 @@
   map.addControl(new ExportControl(), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
   map.addControl(new maplibregl.AttributionControl({ compact: false }), "bottom-right");
+  map.addControl(new BusyControl(), "bottom-right"); // added last: sits above the credits
 
   const tileUrl = (id) => new URL(C.tilesBaseUrl + id + ".pmtiles", location.href).href;
 
@@ -1235,7 +1260,7 @@
       h("p", { class: "pp-sub" }, p.country),
       h("dl", {},
         row(`NACE ${p.nace_id}`, p.nace || null),
-        row("Temperature", BANDS[p.temp] || null),
+        row("Temperature category", BANDS[p.temp] || null),
         row(`CO₂ (${C.industry.year})`, co2 === null ? null : `${nf0.format(co2)} t`)));
     if (popup) popup.remove();
     popup = new maplibregl.Popup({ maxWidth: "300px", focusAfterOpen: false, offset: 8 }).setLngLat(lngLat).setDOMContent(el).addTo(map);
