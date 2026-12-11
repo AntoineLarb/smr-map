@@ -1,0 +1,1 @@
+Vendored from the "pmtiles" Python package, version 3.8.1 (https://github.com/protomaps/PMTiles), BSD-3-Clause. Unmodified.

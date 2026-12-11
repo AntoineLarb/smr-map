@@ -1,0 +1,2 @@
+Les fichiers <id>.pmtiles produits par tools/export_tiles_qgis.py vont ici.
+Voir README.md, section 1.

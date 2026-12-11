@@ -1,0 +1,6 @@
+tiles/_mbtiles/
+*.part
+*.part.tif
+zenodo/
+__pycache__/
+tiles/*.pmtiles
