@@ -39,7 +39,8 @@
   if (C.footer) foot.textContent = C.footer;
   if (C.logos && C.logos.length) {
     foot.append(h("span", { class: "panel-logos" }, ...C.logos.map((l) =>
-      h("a", { href: l.href, target: "_blank", rel: "noopener", title: l.alt },
+      h("a", { href: l.href, target: "_blank", rel: "noopener", title: l.alt, class: l.caption ? "has-caption" : null },
+        l.caption ? h("span", { class: "logo-caption" }, l.caption) : null,
         h("img", { src: l.src, alt: l.alt, style: `height:${l.height || 32}px` })))));
   }
   if (!C.footer && !(C.logos && C.logos.length)) foot.hidden = true;

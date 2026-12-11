@@ -6,10 +6,11 @@
 window.ATLAS_CONFIG = {
   title: "SMRMap",
   footer: "", // text shown at the bottom of the layer panel; leave "" to hide
-  // Logos at the bottom of the layer panel (height in pixels on screen)
+  // Logos at the bottom of the layer panel (height in pixels on screen,
+  // optional caption shown in small type above the logo)
   logos: [
     { src: "assets/logos/uliege.png", alt: "Université de Liège", href: "https://www.uliege.be/", height: 40 },
-    { src: "assets/logos/sckcen.png", alt: "SCK CEN", href: "https://www.sckcen.be/", height: 20 },
+    { src: "assets/logos/sckcen.png", alt: "SCK CEN", href: "https://www.sckcen.be/", height: 20, caption: "With the financial support of" },
   ],
 
   // Short text shown at the top of the layer panel; "" to hide.
