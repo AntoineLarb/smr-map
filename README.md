@@ -1,7 +1,7 @@
 # SMRMap
 
 Interactive map of the deployment potential of small modular reactors (SMRs)
-for European industry: <https://antoinelarb.github.io/smr-map/>.
+for European industry: <https://smrmap.eu/>.
 
 The page is static: no map server is needed. It reproduces the layers of the
 QGIS project `SMR for EU.qgz`, with a layer panel like the one in QGIS:
@@ -178,7 +178,8 @@ on your computer, temporarily set `tilesBaseUrl: "tiles/"`.
 ## 3. Hosting: GitHub Pages + OVH bucket
 
 The page is served by GitHub Pages from this repository (`main` branch, root
-folder): <https://antoinelarb.github.io/smr-map/>. To update it, commit and
+folder), under the custom domain <https://smrmap.eu/> (file `CNAME`; the old
+address <https://antoinelarb.github.io/smr-map/> redirects to it). To update it, commit and
 push: the page is online within a minute.
 
 The tiles are not in the repository (1.8 GB, some files over 100 MB). They
@@ -210,7 +211,7 @@ CORS rule of the bucket
 (`aws --profile ovh s3api put-bucket-cors --bucket smr-map --cors-configuration file://cors.json`):
 ```json
 {"CORSRules": [{
-  "AllowedOrigins": ["https://antoinelarb.github.io", "http://localhost:8000"],
+  "AllowedOrigins": ["https://smrmap.eu", "https://antoinelarb.github.io", "http://localhost:8000"],
   "AllowedMethods": ["GET", "HEAD"],
   "AllowedHeaders": ["range", "if-match"],
   "ExposeHeaders": ["etag", "content-length", "content-range"],
