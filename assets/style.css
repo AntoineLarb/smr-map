@@ -234,8 +234,8 @@ input[type="checkbox"] { flex-shrink: 0; width: 15px; height: 15px; margin: 1px 
 .panel-foot { margin: 14px 6px 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--ink-2); }
 .panel-logos { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 24px; }
 .panel-logos a { display: block; line-height: 0; }
-.panel-logos img { display: block; width: auto; }
-.panel-logos a.has-caption { display: flex; flex-direction: column; gap: 6px; line-height: 1.2; text-decoration: none; }
+.panel-logos img { display: block; width: auto; max-width: 100%; object-fit: contain; }
+.panel-logos a.has-caption { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; line-height: 1.2; text-decoration: none; }
 .logo-caption { font-size: 11px; color: var(--ink-2); }
 .panel-about { margin: 0 6px 16px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); font-size: 13px; line-height: 1.55; color: var(--ink-2); }
 
