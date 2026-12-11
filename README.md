@@ -186,14 +186,27 @@ are in the OVH S3 bucket `smr-map` (RBX region), readable by everyone, under
 `tiles/`. `config.js` points to it:
 `tilesBaseUrl: "https://smr-map.s3.rbx.io.cloud.ovh.net/tiles/"`.
 
-Upload or replace a tile with the AWS CLI, using an `ovh` profile whose
+Upload a tile with the AWS CLI, using an `ovh` profile whose
 configuration (`~/.aws/config`) contains
 `endpoint_url = https://s3.rbx.io.cloud.ovh.net`:
 ```
-aws --profile ovh s3 cp tiles/thermal_cogen_10km.pmtiles s3://smr-map/tiles/ --acl public-read
+aws --profile ovh s3 cp tiles/thermal_cogen_10km.pmtiles s3://smr-map/tiles/ --acl public-read --content-type application/octet-stream --cache-control "public, max-age=604800, immutable"
 ```
-`--acl public-read` is required: OVH does not support bucket policies, so each
-file must be made public. CORS rule of the bucket
+- `--acl public-read` is required: OVH does not support bucket policies, so
+  each file must be made public.
+- `--cache-control` lets browsers keep the tiles for one week without asking
+  the server again. **Never overwrite a tile with new content under the same
+  name**: visitors would keep the old version for up to a week. Upload the new
+  version under a new file name (e.g. `thermal_cogen_10km_v2.pmtiles`), change
+  its `id` in `config.js`, push, then delete the old file.
+- To change the headers of a file already in the bucket, copy it onto itself
+  in one request (`aws s3 cp` fails on large files with OVH because of the
+  multipart ETag check):
+  ```
+  aws --profile ovh s3api copy-object --bucket smr-map --key tiles/NAME.pmtiles --copy-source smr-map/tiles/NAME.pmtiles --metadata-directive REPLACE --acl public-read --content-type application/octet-stream --cache-control "public, max-age=604800, immutable"
+  ```
+
+CORS rule of the bucket
 (`aws --profile ovh s3api put-bucket-cors --bucket smr-map --cors-configuration file://cors.json`):
 ```json
 {"CORSRules": [{
